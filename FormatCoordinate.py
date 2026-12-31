@@ -1,11 +1,12 @@
 #************************** Class FormatData **************************
 #
-#   Implements everything related to data normalization.
+#   Implements everything related to coordinate normalization.
 #
 import math
 import numpy as np
 
-class FormatData:
+
+class FormatCoordinate:
     def __init__(self):
         self.coordinates = []
         self.index = 1
@@ -31,7 +32,7 @@ class FormatData:
             ])
         return coordinates
 
-    def extract_scale_coordinates(self,frame):
+    def extract_scale_coordinates(self, frame):
         originPoint = frame.hand_landmarks[0][0]
         middlePoint = frame.hand_landmarks[0][12]
 
@@ -43,7 +44,7 @@ class FormatData:
             euclideanDistance = 1e-6
 
         coordinates = []
-        for x,y,z in groupCentered:
+        for x, y, z in groupCentered:
             coordinates.extend([x / euclideanDistance, y / euclideanDistance, z / euclideanDistance])
         return coordinates
 
@@ -56,12 +57,12 @@ class FormatData:
 
     def extract_align_coordinates(self, frame):
         scaled_list = self.extract_scale_coordinates(frame)
-        scaled_matrix = np.array(scaled_list).reshape(-1, 3) # shape (21, 3) for frame
+        scaled_matrix = np.array(scaled_list).reshape(-1, 3)  # shape (21, 3) for frame
 
         # scaling points
-        p0  = scaled_matrix[0]    # wrist
-        p5  = scaled_matrix[5]    # index finger base
-        p9 = scaled_matrix[9]     # middle finger base (palm center)
+        p0 = scaled_matrix[0]  # wrist
+        p5 = scaled_matrix[5]  # index finger base
+        p9 = scaled_matrix[9]  # middle finger base (palm center)
 
         epsilon = 1e-6
         #======= Orthonormal vectors
@@ -109,23 +110,16 @@ class FormatData:
             smoothed = coordinate
         else:
             smoothed = self.alpha * coordinate + (1 - self.alpha) * self.prev_aligned
-        
+
         self.prev_aligned = smoothed
         return smoothed
 
     def format_coordinates(self, sequence, istrue, coordinates):
-        formatCoordinate = [sequence ,self.index, istrue] + coordinates
+        formatCoordinate = [sequence, self.index, istrue] + coordinates
         self.coordinates.append(formatCoordinate)
         self.index += 1
 
-    def not_format_coordinates(self, coordinates):
-        self.coordinates.append(coordinates)
-
-    def get_coordinates(self):
-        for coord in self.coordinates:
-            print(*coord, sep=", ")
-
-    def write_file(self, filename):
+    def write_coordinates(self, filename):
         with open(filename, "a") as f:
             for coord in self.coordinates:
                 line = ", ".join(map(str, coord))
